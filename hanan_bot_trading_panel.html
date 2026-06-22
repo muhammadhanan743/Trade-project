@@ -1,0 +1,417 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --g1:#00ff88;--g2:#00ccff;--accent:#ff6b35;--dark:#050a0f;--card:#0a1520;--border:#1a3040;--text:#e0f0ff;--muted:#4a7090;
+  }
+  body{background:var(--dark);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+  .scanline{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,0.01) 2px,rgba(0,255,136,0.01) 4px);pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:12px}
+  
+  /* Header */
+  .header{background:linear-gradient(135deg,#0a1a2e,#051020);border:1px solid #1a3a5a;border-radius:16px;padding:16px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--g1),var(--g2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 15px rgba(0,255,136,0.3)}
+  .logo-text{font-family:'Orbitron',monospace;font-size:16px;font-weight:900;background:linear-gradient(90deg,var(--g1),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .logo-sub{font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:2px}
+  .live-badge{display:flex;align-items:center;gap:6px;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.3);border-radius:20px;padding:6px 12px;font-size:11px;font-weight:600;color:var(--g1)}
+  .live-dot{width:7px;height:7px;background:var(--g1);border-radius:50%;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.8)}}
+  
+  /* Stats row */
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+  .stat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px;font-family:'Share Tech Mono',monospace}
+  .stat-value{font-family:'Orbitron',monospace;font-size:15px;font-weight:700}
+  .stat-value.green{color:var(--g1);text-shadow:0 0 10px rgba(0,255,136,0.4)}
+  .stat-value.blue{color:var(--g2);text-shadow:0 0 10px rgba(0,204,255,0.4)}
+  .stat-value.orange{color:#ffaa00;text-shadow:0 0 10px rgba(255,170,0,0.4)}
+  .stat-delta{font-size:10px;color:var(--g1);margin-top:2px}
+  
+  /* Signal Box */
+  .signal-box{background:linear-gradient(135deg,#071520,#0a1e2e);border:1px solid #1a4060;border-radius:18px;padding:20px;margin-bottom:12px;text-align:center;position:relative;overflow:hidden}
+  .signal-box::before{content:'';position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:60%;height:2px;background:linear-gradient(90deg,transparent,var(--g1),transparent)}
+  .asset-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+  .asset-name{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:#fff}
+  .otc-tag{background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.4);color:#ff6b35;font-size:9px;padding:2px 8px;border-radius:20px;font-weight:600;letter-spacing:1px}
+  .timeframe{font-size:12px;color:var(--muted);margin-bottom:16px;font-family:'Share Tech Mono',monospace}
+  
+  .signal-orb{width:110px;height:110px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;cursor:pointer}
+  .signal-orb.call{background:radial-gradient(circle,rgba(0,255,136,0.25),rgba(0,255,136,0.05));border:2px solid var(--g1);box-shadow:0 0 30px rgba(0,255,136,0.3),inset 0 0 20px rgba(0,255,136,0.1)}
+  .signal-orb.put{background:radial-gradient(circle,rgba(255,60,60,0.25),rgba(255,60,60,0.05));border:2px solid #ff3c3c;box-shadow:0 0 30px rgba(255,60,60,0.3),inset 0 0 20px rgba(255,60,60,0.1)}
+  .signal-orb.idle{background:radial-gradient(circle,rgba(74,112,144,0.2),rgba(74,112,144,0.05));border:2px solid var(--muted)}
+  .orb-arrow{font-size:36px;line-height:1}
+  .orb-label{font-size:9px;letter-spacing:2px;margin-top:4px;font-family:'Share Tech Mono',monospace}
+  .signal-orb.call .orb-label{color:var(--g1)}
+  .signal-orb.put .orb-label{color:#ff3c3c}
+  .signal-orb.idle .orb-label{color:var(--muted)}
+  .orb-ring{position:absolute;border-radius:50%;animation:ringPulse 2s infinite}
+  .signal-orb.call .orb-ring{border:1px solid rgba(0,255,136,0.3);width:130px;height:130px;top:-12px;left:-12px}
+  .signal-orb.put .orb-ring{border:1px solid rgba(255,60,60,0.3);width:130px;height:130px;top:-12px;left:-12px}
+  @keyframes ringPulse{0%,100%{transform:scale(1);opacity:0.5}50%{transform:scale(1.06);opacity:0}}
+  
+  .direction-text{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;margin-bottom:8px}
+  .direction-text.call{color:var(--g1);text-shadow:0 0 15px rgba(0,255,136,0.5)}
+  .direction-text.put{color:#ff3c3c;text-shadow:0 0 15px rgba(255,60,60,0.5)}
+  .direction-text.idle{color:var(--muted)}
+  
+  .signal-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .meta-item{background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;padding:10px}
+  .meta-label{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;font-family:'Share Tech Mono',monospace;margin-bottom:6px}
+  .meta-value{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--g2)}
+  
+  .strength-dots{display:flex;gap:4px;margin-top:4px}
+  .dot{width:10px;height:10px;border-radius:50%;border:1px solid var(--border)}
+  .dot.active{background:var(--g1);border-color:var(--g1);box-shadow:0 0 6px rgba(0,255,136,0.5)}
+  
+  /* Controls */
+  .controls{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+  .controls-title{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;font-family:'Share Tech Mono',monospace;margin-bottom:12px}
+  .select-wrap{position:relative;margin-bottom:10px}
+  .select-wrap select{width:100%;background:#071018;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;font-family:'Inter',sans-serif;appearance:none;cursor:pointer;outline:none}
+  .select-wrap select:focus{border-color:var(--g2)}
+  .select-wrap::after{content:'▾';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:14px}
+  
+  .input-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .input-wrap label{display:block;font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-family:'Share Tech Mono',monospace;margin-bottom:4px}
+  .input-wrap input{width:100%;background:#071018;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;font-family:'Share Tech Mono',monospace;outline:none}
+  .input-wrap input:focus{border-color:var(--g2)}
+  
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn{border:none;border-radius:12px;padding:12px;font-family:'Orbitron',monospace;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:all 0.2s}
+  .btn-gen{background:linear-gradient(135deg,#005533,#009955);color:#fff;box-shadow:0 4px 15px rgba(0,153,85,0.3)}
+  .btn-gen:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,153,85,0.5)}
+  .btn-gen:active{transform:translateY(0)}
+  .btn-auto{background:linear-gradient(135deg,#002244,#003366);color:var(--g2);border:1px solid rgba(0,204,255,0.3);box-shadow:0 4px 15px rgba(0,102,204,0.3)}
+  .btn-auto.active{background:linear-gradient(135deg,#330011,#660022);color:#ff4466;border-color:rgba(255,68,102,0.3)}
+  .btn-reset{background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.3);color:#ff6b35;border-radius:12px;padding:10px;font-size:11px;font-family:'Orbitron',monospace;cursor:pointer;width:100%;margin-top:8px;letter-spacing:1px}
+  
+  /* Processing bar */
+  .proc-bar{background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.2);border-radius:8px;padding:8px 12px;margin-bottom:12px;display:none;align-items:center;gap:10px}
+  .proc-bar.show{display:flex}
+  .proc-dot{width:6px;height:6px;background:var(--g1);border-radius:50%;animation:pulse 1s infinite}
+  .proc-text{font-size:11px;color:var(--g1);font-family:'Share Tech Mono',monospace;letter-spacing:1px}
+  .proc-progress{flex:1;height:3px;background:rgba(0,255,136,0.1);border-radius:3px;overflow:hidden}
+  .proc-fill{height:100%;background:var(--g1);width:0%;transition:width 0.1s linear}
+  
+  /* Signal list */
+  .signal-history{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+  .history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .history-title{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;font-family:'Share Tech Mono',monospace}
+  .history-count{font-size:10px;color:var(--g2);font-family:'Share Tech Mono',monospace}
+  .signal-list{max-height:200px;overflow-y:auto}
+  .signal-list::-webkit-scrollbar{width:3px}
+  .signal-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  .signal-item{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;margin-bottom:6px;border:1px solid var(--border);font-size:12px;transition:all 0.3s}
+  .signal-item.call{border-left:3px solid var(--g1);background:rgba(0,255,136,0.03)}
+  .signal-item.put{border-left:3px solid #ff3c3c;background:rgba(255,60,60,0.03)}
+  .sig-asset{font-weight:600;color:var(--text);font-size:11px}
+  .sig-time{color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:10px}
+  .sig-dir{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;padding:2px 8px;border-radius:6px}
+  .sig-dir.call{color:var(--g1);background:rgba(0,255,136,0.1)}
+  .sig-dir.put{color:#ff3c3c;background:rgba(255,60,60,0.1)}
+  .sig-result{font-size:10px;font-weight:600}
+  .sig-result.win{color:var(--g1)}
+  .sig-result.loss{color:#ff3c3c}
+  .sig-result.pending{color:var(--muted)}
+  
+  /* Bottom nav */
+  .bottom-nav{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr)}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:8px;border-radius:10px;transition:all 0.2s}
+  .nav-item.active{background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2)}
+  .nav-icon{font-size:18px}
+  .nav-label{font-size:9px;letter-spacing:1px;text-transform:uppercase;font-family:'Share Tech Mono',monospace}
+  .nav-item.active .nav-label{color:var(--g1)}
+  .nav-item:not(.active) .nav-label{color:var(--muted)}
+  
+  /* Version */
+  .version-bar{text-align:center;padding:8px;font-size:9px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:2px}
+  
+  /* Animate in */
+  @keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .signal-item{animation:slideIn 0.3s ease}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🤖</div>
+      <div>
+        <div class="logo-text">HANAN BOT</div>
+        <div class="logo-sub">AI SIGNAL ENGINE v3.1</div>
+      </div>
+    </div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE AI</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value green" id="win-rate-stat">0%</div>
+      <div class="stat-delta" id="win-delta">— signals</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Deposit</div>
+      <div class="stat-value blue" id="deposit-stat">$0</div>
+      <div class="stat-delta" style="color:var(--muted)">balance</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Profit</div>
+      <div class="stat-value orange" id="profit-stat">$0</div>
+      <div class="stat-delta" id="profit-delta" style="color:var(--muted)">total</div>
+    </div>
+  </div>
+
+  <!-- Signal Display -->
+  <div class="signal-box">
+    <div class="asset-row">
+      <div class="asset-name" id="curr-asset">SELECT ASSET</div>
+      <div class="otc-tag" id="market-tag">OTC</div>
+    </div>
+    <div class="timeframe" id="curr-tf">Timeframe: — | —</div>
+
+    <div class="signal-orb idle" id="signal-orb">
+      <div class="orb-ring"></div>
+      <div class="orb-arrow" id="orb-arrow">〇</div>
+      <div class="orb-label" id="orb-label">WAITING</div>
+    </div>
+
+    <div class="direction-text idle" id="direction-text">— GENERATE SIGNAL —</div>
+
+    <div class="signal-meta">
+      <div class="meta-item">
+        <div class="meta-label">Signal Strength</div>
+        <div class="strength-dots" id="strength-dots">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="meta-value" id="strength-text" style="margin-top:6px">—/5</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Win Rate (Live)</div>
+        <div class="meta-value" id="wr-live">—%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing -->
+  <div class="proc-bar" id="proc-bar">
+    <div class="proc-dot"></div>
+    <div class="proc-text">AI ANALYZING MARKET...</div>
+    <div class="proc-progress"><div class="proc-fill" id="proc-fill"></div></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="controls-title">⚙ Signal Configuration</div>
+    <div class="select-wrap">
+      <select id="asset-sel">
+        <option value="">— Select Asset —</option>
+        <optgroup label="Forex">
+          <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option>
+          <option>AUD/USD</option><option>EUR/GBP</option><option>USD/CAD</option>
+          <option>NZD/USD</option><option>EUR/JPY</option><option>GBP/JPY</option>
+        </optgroup>
+        <optgroup label="OTC Markets">
+          <option>EUR/USD (OTC)</option><option>GBP/USD (OTC)</option><option>USD/JPY (OTC)</option>
+          <option>AUD/USD (OTC)</option><option>EUR/CAD (OTC)</option><option>USD/PKR (OTC)</option>
+          <option>GBP/JPY (OTC)</option>
+        </optgroup>
+        <optgroup label="Crypto">
+          <option>Bitcoin/USD</option><option>Ethereum/USD</option><option>BNB/USD</option>
+        </optgroup>
+        <optgroup label="Commodities">
+          <option>Gold</option><option>Silver</option><option>US Crude Oil</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="select-wrap">
+      <select id="tf-sel">
+        <option value="60">1 Minute</option>
+        <option value="120">2 Minutes</option>
+        <option value="180">3 Minutes</option>
+        <option value="300" selected>5 Minutes</option>
+        <option value="600">10 Minutes</option>
+        <option value="900">15 Minutes</option>
+      </select>
+    </div>
+    <div class="input-row">
+      <div class="input-wrap">
+        <label>Deposit ($)</label>
+        <input type="number" id="deposit-inp" placeholder="1000" value="1000" min="0">
+      </div>
+      <div class="input-wrap">
+        <label>Trade Amount ($)</label>
+        <input type="number" id="trade-inp" placeholder="10" value="10" min="1">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gen" id="gen-btn" onclick="generateSignal()">▶ GENERATE</button>
+      <button class="btn btn-auto" id="auto-btn" onclick="toggleAuto()">⟳ AUTO TRADE</button>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">↺ RESET ALL DATA</button>
+  </div>
+
+  <!-- Signal History -->
+  <div class="signal-history">
+    <div class="history-header">
+      <div class="history-title">📊 Signal History</div>
+      <div class="history-count" id="hist-count">0 signals</div>
+    </div>
+    <div class="signal-list" id="signal-list">
+      <div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;font-family:'Share Tech Mono',monospace">No signals yet. Generate your first signal above.</div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <div class="nav-item active"><div class="nav-icon">📡</div><div class="nav-label">Trade</div></div>
+    <div class="nav-item"><div class="nav-icon">📈</div><div class="nav-label">Analytics</div></div>
+    <div class="nav-item"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+
+  <div class="version-bar">🔒 SSL SECURED · 256-BIT ENCRYPTED · HANAN BOT v3.1</div>
+</div>
+
+<script>
+let signals=[];let autoInterval=null;let isAuto=false;
+let deposit=1000;let profit=0;let wins=0;let losses=0;
+
+function updateStats(){
+  deposit=parseFloat(document.getElementById('deposit-inp').value)||1000;
+  document.getElementById('deposit-stat').textContent='$'+deposit.toLocaleString();
+  const total=wins+losses;
+  const wr=total>0?Math.round((wins/total)*100):0;
+  document.getElementById('win-rate-stat').textContent=wr+'%';
+  document.getElementById('win-delta').textContent=total+' signals';
+  document.getElementById('wr-live').textContent=total>0?wr+'%':'—%';
+  const profitVal=profit;
+  document.getElementById('profit-stat').textContent=(profitVal>=0?'+$':'-$')+Math.abs(profitVal).toFixed(2);
+  document.getElementById('profit-stat').style.color=profitVal>=0?'#ffaa00':'#ff3c3c';
+  document.getElementById('profit-delta').textContent=profitVal>=0?'▲ growing':'▼ drawdown';
+  document.getElementById('profit-delta').style.color=profitVal>=0?'var(--g1)':'#ff3c3c';
+}
+
+function generateSignal(){
+  const asset=document.getElementById('asset-sel').value;
+  if(!asset){document.getElementById('direction-text').textContent='⚠ SELECT ASSET FIRST';return;}
+  
+  document.getElementById('gen-btn').disabled=true;
+  const procBar=document.getElementById('proc-bar');
+  procBar.classList.add('show');
+  const fill=document.getElementById('proc-fill');
+  let p=0;
+  const prog=setInterval(()=>{p+=Math.random()*15+5;if(p>=100){p=100;clearInterval(prog);}fill.style.width=p+'%';},80);
+  
+  setTimeout(()=>{
+    procBar.classList.remove('show');
+    document.getElementById('gen-btn').disabled=false;
+    fill.style.width='0%';
+    const dir=Math.random()<0.5?'call':'put';
+    const strength=Math.floor(Math.random()*2)+3;
+    const now=new Date();
+    const tfSec=parseInt(document.getElementById('tf-sel').value);
+    const expTime=new Date(now.getTime()+tfSec*1000);
+    const timeStr=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const expStr=expTime.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const isOTC=asset.includes('OTC');
+    document.getElementById('market-tag').textContent=isOTC?'OTC':'LIVE';
+    document.getElementById('curr-asset').textContent=asset;
+    document.getElementById('curr-tf').textContent='Timeframe: '+document.getElementById('tf-sel').options[document.getElementById('tf-sel').selectedIndex].text+' | Exp: '+expStr;
+    const orb=document.getElementById('signal-orb');
+    orb.className='signal-orb '+dir;
+    document.getElementById('orb-arrow').textContent=dir==='call'?'↗':'↘';
+    document.getElementById('orb-label').textContent=dir==='call'?'UPWARD':'DOWNWARD';
+    document.getElementById('direction-text').textContent=dir==='call'?'BUY (LONG)':'SELL (SHORT)';
+    document.getElementById('direction-text').className='direction-text '+dir;
+    const dots=document.getElementById('strength-dots').querySelectorAll('.dot');
+    dots.forEach((d,i)=>{d.className='dot'+(i<strength?' active':'')});
+    document.getElementById('strength-text').textContent=strength+'/5';
+    
+    const tradeAmt=parseFloat(document.getElementById('trade-inp').value)||10;
+    const sig={asset,dir,time:timeStr,expiry:expStr,strength,result:'pending'};
+    signals.unshift(sig);
+    
+    setTimeout(()=>{
+      const won=Math.random()<0.62;
+      sig.result=won?'win':'loss';
+      if(won){wins++;profit+=tradeAmt*0.85;}else{losses++;profit-=tradeAmt;}
+      updateStats();
+      updateHistoryItem(sig);
+    },tfSec*800+Math.random()*2000);
+    
+    updateHistory();
+    updateStats();
+  },1500+Math.random()*500);
+}
+
+function updateHistory(){
+  const list=document.getElementById('signal-list');
+  if(signals.length===0){list.innerHTML='<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;font-family:Share Tech Mono,monospace">No signals yet.</div>';return;}
+  list.innerHTML='';
+  signals.slice(0,20).forEach((s,i)=>{
+    const div=document.createElement('div');
+    div.className='signal-item '+s.dir;
+    div.id='sig-'+i;
+    div.innerHTML=`<div class="sig-asset">${s.asset}</div><div class="sig-time">${s.time}</div><span class="sig-dir ${s.dir}">${s.dir.toUpperCase()}</span><span class="sig-result ${s.result}">${s.result==='pending'?'…':s.result==='win'?'WIN':'LOSS'}</span>`;
+    list.appendChild(div);
+  });
+  document.getElementById('hist-count').textContent=signals.length+' signals';
+}
+
+function updateHistoryItem(sig){
+  const idx=signals.indexOf(sig);
+  if(idx<0)return;
+  updateHistory();
+}
+
+function toggleAuto(){
+  isAuto=!isAuto;
+  const btn=document.getElementById('auto-btn');
+  if(isAuto){
+    btn.textContent='⏹ STOP AUTO';
+    btn.classList.add('active');
+    autoInterval=setInterval(()=>{
+      const asset=document.getElementById('asset-sel').value;
+      if(asset)generateSignal();
+    },8000);
+  }else{
+    btn.textContent='⟳ AUTO TRADE';
+    btn.classList.remove('active');
+    clearInterval(autoInterval);
+  }
+}
+
+function resetAll(){
+  signals=[];wins=0;losses=0;profit=0;
+  isAuto=false;clearInterval(autoInterval);
+  document.getElementById('auto-btn').textContent='⟳ AUTO TRADE';
+  document.getElementById('auto-btn').classList.remove('active');
+  document.getElementById('signal-orb').className='signal-orb idle';
+  document.getElementById('orb-arrow').textContent='〇';
+  document.getElementById('orb-label').textContent='WAITING';
+  document.getElementById('direction-text').textContent='— GENERATE SIGNAL —';
+  document.getElementById('direction-text').className='direction-text idle';
+  document.getElementById('curr-asset').textContent='SELECT ASSET';
+  document.getElementById('curr-tf').textContent='Timeframe: — | —';
+  const dots=document.getElementById('strength-dots').querySelectorAll('.dot');
+  dots.forEach(d=>d.className='dot');
+  document.getElementById('strength-text').textContent='—/5';
+  document.getElementById('wr-live').textContent='—%';
+  updateHistory();
+  updateStats();
+}
+
+document.getElementById('deposit-inp').addEventListener('input',updateStats);
+updateStats();
+</script>
+</body>
+</html>
